@@ -13,10 +13,22 @@ typedef TEST_SIG(function);
 
 #include "area.c"
 
+TEST_FUNC(string_shell_quote,
+{
+    char *path_with_spaces = string_shell_quote("/Users/test/Library/Application Support/yabai/yabairc");
+    TEST_CHECK(string_equals(path_with_spaces, "'/Users/test/Library/Application Support/yabai/yabairc'"), true);
+    free(path_with_spaces);
+
+    char *path_with_quote = string_shell_quote("/Users/test/O'Connor/yabairc");
+    TEST_CHECK(string_equals(path_with_quote, "'/Users/test/O'\\''Connor/yabairc'"), true);
+    free(path_with_quote);
+});
+
 #define TEST_ENTRY(name) { #name, test_##name },
 #define TEST_LIST                                              \
     TEST_ENTRY(display_area_is_in_direction)                   \
-    TEST_ENTRY(closest_display_in_direction)
+    TEST_ENTRY(closest_display_in_direction)                    \
+    TEST_ENTRY(string_shell_quote)
 
 static struct {
     char *name;

@@ -405,6 +405,34 @@ static inline char *string_copy(char *s)
     return result;
 }
 
+static inline char *string_shell_quote(char *s)
+{
+    int length = 2;
+    for (char *cursor = s; *cursor; ++cursor) {
+        length += *cursor == '\'' ? 4 : 1;
+    }
+
+    char *result = malloc(length + 1);
+    if (!result) return NULL;
+
+    char *dst = result;
+    *dst++ = '\'';
+    for (char *cursor = s; *cursor; ++cursor) {
+        if (*cursor == '\'') {
+            *dst++ = '\'';
+            *dst++ = '\\';
+            *dst++ = '\'';
+            *dst++ = '\'';
+        } else {
+            *dst++ = *cursor;
+        }
+    }
+    *dst++ = '\'';
+    *dst = '\0';
+
+    return result;
+}
+
 static inline bool directory_exists(char *filename)
 {
     struct stat buffer;
@@ -476,8 +504,14 @@ static void exec_config_file(char *config_file, int config_file_size)
 
     int pid = fork();
     if (pid == 0) {
-        char **exec = file_can_execute(config_file)
-                    ? (char*[]){ "/usr/bin/env", "sh", "-c", config_file, NULL}
+        bool executable = file_can_execute(config_file);
+        char *quoted_config_file = executable ? string_shell_quote(config_file) : NULL;
+        if (executable && !quoted_config_file) {
+            error("yabai: could not allocate memory for config path! abort..\n");
+        }
+
+        char **exec = executable
+                    ? (char*[]){ "/usr/bin/env", "sh", "-c", quoted_config_file, NULL}
                     : (char*[]){ "/usr/bin/env", "sh", config_file, NULL};
         exit(execvp(exec[0], exec));
     } else if (pid == -1) {
